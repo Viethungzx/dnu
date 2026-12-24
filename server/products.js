@@ -27,13 +27,20 @@ export async function getProducts() {
 }
 
 export async function createProduct(input) {
+  const media = Array.isArray(input.media) ? input.media : [];
+  const firstImage = media.find((item) => item.type === 'image');
   const product = {
     id: `product-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
     category: input.category,
+    categoryPath: input.categoryPath || '',
     title: input.title,
     price: input.price,
     description: input.description,
-    imageUrl: input.imageUrl || '',
+    condition: input.condition || '',
+    shippingAddress: input.shippingAddress || '',
+    contact: input.contact || '',
+    media,
+    imageUrl: firstImage?.url || input.imageUrl || '',
     sellerId: input.sellerId,
     sellerName: input.sellerName,
     createdAt: new Date().toISOString()
