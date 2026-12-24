@@ -60,6 +60,7 @@ const CONDITIONS = [
 
 const MAX_FILES = 30;
 const MB = 1024 * 1024;
+const SUPPORTED_MEDIA = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif', 'image/heic', 'image/heif', 'video/mp4', 'video/webm', 'video/quicktime', 'video/x-m4v', 'video/3gpp']);
 const formatMoney = (value) => new Intl.NumberFormat('vi-VN').format(value || 0);
 const parseMoney = (value) => Number(String(value).replace(/\D/g, '')) || 0;
 
@@ -127,6 +128,7 @@ function SellerListingPage({ currentUser, onCreate, onBack }) {
       const image = file.type.startsWith('image/');
       const video = file.type.startsWith('video/');
       if (!image && !video) rejected.push(file.name + ': chỉ nhận ảnh hoặc video.');
+      else if (!SUPPORTED_MEDIA.has(file.type)) rejected.push(file.name + ': định dạng ảnh/video chưa được hỗ trợ.');
       else if (image && file.size > 10 * MB) rejected.push(file.name + ': ảnh vượt quá 10 MB.');
       else if (video && file.size > 150 * MB) rejected.push(file.name + ': video vượt quá 150 MB.');
       else if (mediaRef.current.length + accepted.length >= MAX_FILES) rejected.push(file.name + ': đã đủ 30 tệp.');
@@ -286,7 +288,7 @@ function SellerListingPage({ currentUser, onCreate, onBack }) {
                     <span className="sell-upload-icon"><UploadCloud size={25} /></span>
                     <b>Kéo thả ảnh hoặc video vào đây</b>
                     <span>hoặc <em>chọn tệp từ thiết bị</em></span>
-                    <small>Ảnh tối đa 10 MB · Video tối đa 150 MB · Tối đa 30 tệp</small>
+                    <small>JPG, PNG, WEBP, HEIC, MP4, MOV · Ảnh tối đa 10 MB · Video tối đa 150 MB</small>
                   </label>
                   <FieldError>{errors.media}</FieldError>
                   {media.length > 0 && <div className="sell-media-grid">{media.map((item) => <MediaTile key={item.url} item={item} onRemove={() => removeMedia(item)} />)}</div>}
