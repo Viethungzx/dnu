@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
+import StorefrontPage from './StorefrontPage.jsx';
 import {
   Archive, ArrowLeft, Check, CheckCheck, ChevronDown, CircleHelp,
   ImagePlus, Info, Menu, MessageCircle, MoreHorizontal, Paperclip,
@@ -100,12 +101,16 @@ export default function App() {
     catch { return null; }
   });
   const [conversations, setConversations] = useState([]);
+  const [activeView, setActiveView] = useState('chat');
+  const [products, setProducts] = useState([]);
+  const [productsLoading, setProductsLoading] = useState(false);
   const [selectedId, setSelectedId] = useState('');
   const [messages, setMessages] = useState([]);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('Tất cả');
   const [draft, setDraft] = useState('');
-  const [connected, setConnected] = useState(false);\n  const [joinedConversationId, setJoinedConversationId] = useState('');
+  const [connected, setConnected] = useState(false);
+  const [joinedConversationId, setJoinedConversationId] = useState('');
   const [socketReady, setSocketReady] = useState(0);
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [sending, setSending] = useState(false);
@@ -116,7 +121,9 @@ export default function App() {
   const [mobileChatOpen, setMobileChatOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [showInfo, setShowInfo] = useState(false);
-  const socketRef = useRef(null);\n  const selectedIdRef = useRef(selectedId);\n  selectedIdRef.current = selectedId;
+  const socketRef = useRef(null);
+  const selectedIdRef = useRef(selectedId);
+  selectedIdRef.current = selectedId;
   const scrollRef = useRef(null);
   const typingTimer = useRef(null);
   const selectedConversation = conversations.find((item) => item.id === selectedId);
@@ -134,6 +141,38 @@ export default function App() {
   }, []);
 
   useEffect(() => { loadConversations(); }, [loadConversations]);
+
+  useEffect(() => {
+    if (!currentUser) return undefined;
+    let cancelled = false;
+    setProductsLoading(true);
+    fetch(`${API}/api/products`)
+      .then((response) => {
+        if (!response.ok) throw new Error('Không tải được danh sách sản phẩm.');
+        return response.json();
+      })
+      .then((items) => { if (!cancelled) setProducts(Array.isArray(items) ? items : []); })
+      .catch((error) => { if (!cancelled) setNotice(error.message); })
+      .finally(() => { if (!cancelled) setProductsLoading(false); });
+    return () => { cancelled = true; };
+  }, [currentUser]);
+
+  const createProduct = async (payload) => {
+    if (currentUser?.role !== 'seller') return { ok: false, error: 'Chỉ người bán mới được đăng sản phẩm.' };
+    try {
+      const response = await fetch(`${API}/api/products`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...payload, seller: currentUser })
+      });
+      const result = await response.json();
+      if (!response.ok) return { ok: false, error: result.error || 'Không thể đăng sản phẩm.' };
+      setProducts((previous) => [result, ...previous.filter((item) => item.id !== result.id)]);
+      return { ok: true };
+    } catch {
+      return { ok: false, error: 'Không kết nối được máy chủ. Vui lòng thử lại.' };
+    }
+  };
 
   const handleLogin = (user) => {
     sessionStorage.setItem('dnu-chat-user', JSON.stringify(user));
@@ -169,6 +208,9 @@ export default function App() {
     socket.on('connect_error', () => {
       setConnected(false);
       setNotice('Không thể kết nối máy chủ chat. Đang thử kết nối lại…');
+    });
+    socket.on('product:new', (product) => {
+      setProducts((previous) => [product, ...previous.filter((item) => item.id !== product.id)]);
     });
     socket.on('message:new', (message) => {
       if (message.conversationId === selectedIdRef.current) {
@@ -236,7 +278,8 @@ export default function App() {
       const matchesQuery = !query || [
         other?.name, conversation.orderCode, conversation.product
       ].some((value) => String(value || '').toLocaleLowerCase('vi').includes(query));
-      const matchesFilter = filter === 'Tất cả' || conversation.status === filter;\n      return matchesQuery && matchesFilter;
+      const matchesFilter = filter === 'Tất cả' || conversation.status === filter;
+      return matchesQuery && matchesFilter;
     });
   }, [conversations, search, currentUser, filter]);
 
@@ -283,16 +326,16 @@ export default function App() {
     <div className="app-shell">
       <nav className="icon-rail" aria-label="Điều hướng">
         <button className="rail-logo" aria-label="DNU Chat"><MessageCircle size={21} /></button>
-        <button className="rail-button rail-active" aria-label="Tin nhắn"><MessageCircle size={21} /></button>
+        <button className={`rail-button ${activeView === 'chat' ? 'rail-active' : ''}`} aria-label="Tin nhắn" onClick={() => setActiveView('chat')}><MessageCircle size={21} /></button>
         <button className="rail-button" aria-label="Khách hàng"><Users size={21} /></button>
-        <button className="rail-button" aria-label="Cửa hàng"><Store size={21} /></button>
+        <button className={`rail-button ${activeView === 'store' ? 'rail-active' : ''}`} aria-label="Cửa hàng" onClick={() => setActiveView('store')}><Store size={21} /></button>
         <div className="rail-bottom">
           <button className="rail-button" aria-label="Trợ giúp" onClick={() => setShowInfo(!showInfo)}><CircleHelp size={20} /></button>
           <button className="profile-button" title={currentUser.name} onClick={logout}>{currentUser.name.slice(0, 1).toUpperCase()}</button>
         </div>
       </nav>
 
-      {sidebarOpen && <aside className={`chat-sidebar ${mobileChatOpen ? 'mobile-hidden' : ''}`}>
+      {activeView === 'chat' && sidebarOpen && <aside className={`chat-sidebar ${mobileChatOpen ? 'mobile-hidden' : ''}`}>
         <header className="sidebar-header">
           <div>
             <span className="brand-name">DNU Chat</span>
@@ -347,7 +390,7 @@ export default function App() {
         </footer>
       </aside>}
 
-      <main className={`conversation-panel ${mobileChatOpen ? 'mobile-open' : ''}`}>
+      {activeView === 'chat' && <main className={`conversation-panel ${mobileChatOpen ? 'mobile-open' : ''}`}>
         {selectedConversation ? <>
           <header className="conversation-header">
             <button className="icon-button mobile-back" onClick={() => setMobileChatOpen(false)} aria-label="Quay lại"><ArrowLeft size={20} /></button>
@@ -418,7 +461,15 @@ export default function App() {
             <div className="composer-hint"><span>{connected ? 'Đã kết nối máy chủ' : 'Đang chờ kết nối máy chủ'}</span><span>Enter để gửi tin nhắn</span></div>
           </footer>
         </> : <EmptyConversation />}
-      </main>
+      </main>}
+      {activeView === 'store' && <StorefrontPage
+        currentUser={currentUser}
+        products={products}
+        loading={productsLoading}
+        onCreate={createProduct}
+        onNotice={setNotice}
+        connected={connected}
+      />}
 
       {showInfo && <div className="info-popover">
         <div className="info-popover-head"><b>Thông tin phiên chat</b><button onClick={() => setShowInfo(false)}><X size={16} /></button></div>
