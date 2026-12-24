@@ -105,7 +105,7 @@ export default function App() {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('Tất cả');
   const [draft, setDraft] = useState('');
-  const [connected, setConnected] = useState(false);
+  const [connected, setConnected] = useState(false);\n  const [joinedConversationId, setJoinedConversationId] = useState('');
   const [socketReady, setSocketReady] = useState(0);
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [sending, setSending] = useState(false);
@@ -197,7 +197,7 @@ export default function App() {
       user: currentUser
     }, (result) => {
       if (!result?.ok) setNotice(result?.error || 'Không thể tham gia cuộc hội thoại.');
-      else setOnlineUsers(result.users || []);
+      else { setOnlineUsers(result.users || []); setJoinedConversationId(selectedId); }
     });
     return () => {
       socketRef.current?.emit('conversation:leave');
@@ -249,7 +249,7 @@ export default function App() {
     event?.preventDefault();
     const text = draft.trim();
     const socket = socketRef.current;
-    if (!text || !socket || !connected || sending) return;
+    if (!text || !socket || !connected || joinedConversationId !== selectedId || sending) return;
     setSending(true);
     socket.emit('message:send', { text }, (result) => {
       setSending(false);
@@ -411,7 +411,7 @@ export default function App() {
               />
               <span className="composer-counter">{draft.length > 0 ? `${draft.length}/4000` : ''}</span>
               <button type="button" className="composer-icon optional-icon" aria-label="Emoji" onClick={() => updateDraft(draft + ' 😊')}><Smile size={19} /></button>
-              <button type="submit" className="send-button" disabled={!draft.trim() || !connected || sending} aria-label="Gửi tin nhắn">
+              <button type="submit" className="send-button" disabled={!draft.trim() || !connected || joinedConversationId !== selectedId || sending} aria-label="Gửi tin nhắn">
                 <Send size={18} />
               </button>
             </form>
