@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowLeft, BadgeCheck, BookOpen, Camera, CarFront, Check, ChevronDown,
-  CircleHelp, FileImage, ImagePlus, Info, Laptop, LoaderCircle, MapPin,
-  PackageCheck, ShieldCheck, Smartphone, Trash2, UploadCloud, Video, X
+  ArrowLeft, BadgeCheck, BookOpen, Camera, Check, ChevronDown,
+  CircleHelp, FileImage, ImagePlus, Info, LoaderCircle, MapPin,
+  PackageCheck, ShieldCheck, Trash2, UploadCloud, Video
 } from 'lucide-react';
 
 const CATEGORIES = {
@@ -95,12 +95,10 @@ function SellerListingPage({ currentUser, onCreate, onBack }) {
   const [contact, setContact] = useState('');
   const [rulesOpen, setRulesOpen] = useState(false);
   const [dragging, setDragging] = useState(false);
-  const [tried, setTried] = useState({ 1: false, 2: false });
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
   const [success, setSuccess] = useState(false);
   const [submitError, setSubmitError] = useState('');
-  const fileInput = useRef(null);
   const mediaRef = useRef(media);
   mediaRef.current = media;
 
@@ -154,7 +152,6 @@ function SellerListingPage({ currentUser, onCreate, onBack }) {
     if (!category || !group || (subgroups.length > 0 && !subgroup)) next.category = 'Vui lòng chọn đầy đủ danh mục sản phẩm.';
     if (!condition) next.condition = 'Vui lòng chọn tình trạng sản phẩm.';
     setErrors((previous) => ({ ...previous, media: next.media || (previous.media && previous.media.includes(':') ? previous.media : ''), title: next.title || '', category: next.category || '', condition: next.condition || '' }));
-    setTried((previous) => ({ ...previous, 1: true }));
     return Object.keys(next).length === 0;
   };
 
@@ -170,7 +167,6 @@ function SellerListingPage({ currentUser, onCreate, onBack }) {
     if (!shipping.trim()) next.shipping = 'Vui lòng nhập địa chỉ hoặc hình thức giao hàng.';
     if (!isContactValid()) next.contact = 'Nhập số điện thoại 10 số hoặc email hợp lệ.';
     setErrors((previous) => ({ ...previous, description: next.description || '', price: next.price || '', shipping: next.shipping || '', contact: next.contact || '' }));
-    setTried((previous) => ({ ...previous, 2: true }));
     return Object.keys(next).length === 0;
   };
 
@@ -279,7 +275,7 @@ function SellerListingPage({ currentUser, onCreate, onBack }) {
                     <span className="sell-card-count">{media.length}/{MAX_FILES}</span>
                   </div>
 
-                  <input id="sell-media-input" ref={fileInput} className="sell-hidden-input" type="file" accept="image/*,video/*" multiple onChange={(event) => { addFiles(event.target.files); event.target.value = ''; }} />
+                  <input id="sell-media-input" className="sell-hidden-input" type="file" accept="image/*,video/*" multiple onChange={(event) => { addFiles(event.target.files); event.target.value = ''; }} />
                   <label
                     className={dragging ? 'sell-dropzone is-dragging' : 'sell-dropzone'}
                     htmlFor="sell-media-input"
@@ -313,21 +309,21 @@ function SellerListingPage({ currentUser, onCreate, onBack }) {
                   </div>
 
                   <label className="sell-label" htmlFor="sell-title">Tên sản phẩm <i>*</i></label>
-                  <input id="sell-title" className="sell-input" value={title} maxLength={90} onChange={(event) => setTitle(event.target.value)} placeholder="Ví dụ: Honda Vision 2022 màu trắng, tình trạng tốt" />
+                  <input id="sell-title" className="sell-input" aria-invalid={Boolean(errors.title)} value={title} maxLength={90} onChange={(event) => setTitle(event.target.value)} placeholder="Ví dụ: Honda Vision 2022 màu trắng, tình trạng tốt" />
                   <div className="sell-field-foot"><span>{nameHint}</span><span>{title.length}/90</span></div>
                   <FieldError>{errors.title}</FieldError>
 
                   <div className="sell-field-row">
                     <div className="sell-field-group">
                       <label className="sell-label" htmlFor="sell-category">Danh mục <i>*</i></label>
-                      <select id="sell-category" className="sell-input" value={category} onChange={(event) => { setCategory(event.target.value); setGroup(''); setSubgroup(''); }}>
+                      <select id="sell-category" className="sell-input" aria-invalid={Boolean(errors.category)} value={category} onChange={(event) => { setCategory(event.target.value); setGroup(''); setSubgroup(''); }}>
                         <option value="">Chọn danh mục</option>
                         {Object.entries(CATEGORIES).map(([id, item]) => <option key={id} value={id}>{item.label}</option>)}
                       </select>
                     </div>
                     <div className="sell-field-group">
                       <label className="sell-label" htmlFor="sell-group">Loại sản phẩm <i>*</i></label>
-                      <select id="sell-group" className="sell-input" value={group} disabled={!groups.length} onChange={(event) => { setGroup(event.target.value); setSubgroup(''); }}>
+                      <select id="sell-group" className="sell-input" aria-invalid={Boolean(errors.category)} value={group} disabled={!groups.length} onChange={(event) => { setGroup(event.target.value); setSubgroup(''); }}>
                         <option value="">{category ? 'Chọn loại sản phẩm' : 'Chọn danh mục trước'}</option>
                         {groups.map((item) => <option key={item} value={item}>{item}</option>)}
                       </select>
@@ -335,7 +331,7 @@ function SellerListingPage({ currentUser, onCreate, onBack }) {
                   </div>
                   {subgroups.length > 0 && <div className="sell-field-group sell-subgroup">
                     <label className="sell-label" htmlFor="sell-subgroup">Phân loại chi tiết</label>
-                    <select id="sell-subgroup" className="sell-input" value={subgroup} onChange={(event) => setSubgroup(event.target.value)}>
+                    <select id="sell-subgroup" className="sell-input" aria-invalid={Boolean(errors.category)} value={subgroup} onChange={(event) => setSubgroup(event.target.value)}>
                       <option value="">Chọn phân loại chi tiết</option>
                       {subgroups.map((item) => <option key={item} value={item}>{item}</option>)}
                     </select>
@@ -361,20 +357,20 @@ function SellerListingPage({ currentUser, onCreate, onBack }) {
                   </div>
 
                   <label className="sell-label" htmlFor="sell-description">Mô tả sản phẩm <i>*</i></label>
-                  <textarea id="sell-description" className="sell-input sell-textarea" value={description} onChange={(event) => setDescription(event.target.value)} maxLength={3000} placeholder="Mô tả chi tiết tình trạng, thông số, phụ kiện đi kèm và những điểm cần lưu ý..." />
+                  <textarea id="sell-description" className="sell-input sell-textarea" aria-invalid={Boolean(errors.description)} value={description} onChange={(event) => setDescription(event.target.value)} maxLength={3000} placeholder="Mô tả chi tiết tình trạng, thông số, phụ kiện đi kèm và những điểm cần lưu ý..." />
                   <div className="sell-field-foot"><span>Mô tả trung thực giúp hạn chế hiểu nhầm.</span><span>{description.length}/3000</span></div>
                   <FieldError>{errors.description}</FieldError>
 
                   <label className="sell-label sell-spaced-label" htmlFor="sell-price">Giá bán (VNĐ) <i>*</i></label>
-                  <div className="sell-price-wrap"><input id="sell-price" className="sell-input" inputMode="numeric" value={price} onChange={(event) => setPrice(event.target.value.replace(/[^\d.,]/g, ''))} onBlur={() => { if (priceNumber > 0) setPrice(formatMoney(priceNumber)); }} placeholder="Ví dụ: 150.000" /><span>₫</span></div>
+                  <div className="sell-price-wrap"><input id="sell-price" className="sell-input" aria-invalid={Boolean(errors.price)} inputMode="numeric" value={price} onChange={(event) => setPrice(event.target.value.replace(/[^\d.,]/g, ''))} onBlur={() => { if (priceNumber > 0) setPrice(formatMoney(priceNumber)); }} placeholder="Ví dụ: 150.000" /><span>₫</span></div>
                   <FieldError>{errors.price}</FieldError>
 
                   <label className="sell-label sell-spaced-label" htmlFor="sell-shipping">Địa chỉ / Hình thức giao hàng <i>*</i></label>
-                  <div className="sell-input-with-icon"><MapPin size={17} /><input id="sell-shipping" className="sell-input" value={shipping} onChange={(event) => setShipping(event.target.value)} placeholder="Tỉnh/thành hoặc ghi chú giao hàng" /></div>
+                  <div className="sell-input-with-icon"><MapPin size={17} /><input id="sell-shipping" className="sell-input" aria-invalid={Boolean(errors.shipping)} value={shipping} onChange={(event) => setShipping(event.target.value)} placeholder="Tỉnh/thành hoặc ghi chú giao hàng" /></div>
                   <FieldError>{errors.shipping}</FieldError>
 
                   <label className="sell-label sell-spaced-label" htmlFor="sell-contact">Liên hệ khách vãng lai <i>*</i></label>
-                  <input id="sell-contact" className="sell-input" value={contact} onChange={(event) => setContact(event.target.value)} placeholder="Số điện thoại hoặc email" autoComplete="email" />
+                  <input id="sell-contact" className="sell-input" aria-invalid={Boolean(errors.contact)} value={contact} onChange={(event) => setContact(event.target.value)} placeholder="Số điện thoại hoặc email" autoComplete="email" />
                   <FieldError>{errors.contact}</FieldError>
                 </section>
                 <div className="sell-form-actions sell-form-actions-split">
