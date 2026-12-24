@@ -160,10 +160,25 @@ export default function App() {
   const createProduct = async (payload) => {
     if (currentUser?.role !== 'seller') return { ok: false, error: 'Chỉ người bán mới được đăng sản phẩm.' };
     try {
+      const { files = [], ...productPayload } = payload;
+      let media = [];
+      if (files.length) {
+        const formData = new FormData();
+        files.forEach((file) => formData.append('files', file));
+        const uploadResponse = await fetch(`${API}/api/uploads`, {
+          method: 'POST',
+          headers: { 'x-user-role': currentUser.role },
+          body: formData
+        });
+        const uploadResult = await uploadResponse.json();
+        if (!uploadResponse.ok) return { ok: false, error: uploadResult.error || 'Tải ảnh/video lên thất bại.' };
+        media = uploadResult.files || [];
+      }
+
       const response = await fetch(`${API}/api/products`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...payload, seller: currentUser })
+        body: JSON.stringify({ ...productPayload, media, seller: currentUser })
       });
       const result = await response.json();
       if (!response.ok) return { ok: false, error: result.error || 'Không thể đăng sản phẩm.' };
@@ -173,7 +188,6 @@ export default function App() {
       return { ok: false, error: 'Không kết nối được máy chủ. Vui lòng thử lại.' };
     }
   };
-
   const handleLogin = (user) => {
     sessionStorage.setItem('dnu-chat-user', JSON.stringify(user));
     setCurrentUser(user);
