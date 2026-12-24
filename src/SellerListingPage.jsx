@@ -279,7 +279,7 @@ function SellerListingPage({ currentUser, onCreate, onBack }) {
                     <span className="sell-card-count">{media.length}/{MAX_FILES}</span>
                   </div>
 
-                  <input ref={fileInput} className="sell-hidden-input" type="file" accept="image/*,video/*" multiple onChange={(event) => { addFiles(event.target.files); event.target.value = ''; }} />
+                  <input id="sell-media-input" ref={fileInput} className="sell-hidden-input" type="file" accept="image/*,video/*" multiple onChange={(event) => { addFiles(event.target.files); event.target.value = ''; }} />
                   <label
                     className={dragging ? 'sell-dropzone is-dragging' : 'sell-dropzone'}
                     htmlFor="sell-media-input"
