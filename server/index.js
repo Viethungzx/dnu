@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { Server } from 'socket.io';
 import { appendMessage, getMessages, initializeStore } from './store.js';
+import { createProduct, getProducts, initializeProducts, PRODUCT_CATEGORIES } from './products.js';
 
 const PORT = Number(process.env.PORT || 3001);
 const app = express();
@@ -50,6 +51,67 @@ app.get('/api/health', (_req, res) => {
 app.get('/api/conversations', (_req, res) => {
   res.json(conversations);
 });
+
+app.get('/api/products', async (req, res) => {
+  try {
+    const category = String(req.query.category || '');
+    const products = await getProducts();
+    res.json(category ? products.filter((product) => product.category === category) : products);
+  } catch (error) {
+    console.error('Lỗi tải sản phẩm:', error);
+    res.status(500).json({ error: 'Không thể tải danh sách sản phẩm.' });
+  }
+});
+
+app.post('/api/products', async (req, res) => {
+  const { category, title, price, description, imageUrl, seller } = req.body || {};
+  if (!seller || seller.role !== 'seller' || !String(seller.name || '').trim() || !String(seller.id || '').trim()) {
+    return res.status(403).json({ error: 'Chỉ tài khoản người bán mới được đăng sản phẩm.' });
+  }
+  if (!PRODUCT_CATEGORIES.includes(category)) {
+    return res.status(400).json({ error: 'Danh mục không hợp lệ.' });
+  }
+  const cleanTitle = String(title || '').trim();
+  const cleanDescription = String(description || '').trim();
+  const numericPrice = Number(price);
+  if (cleanTitle.length < 3 || cleanTitle.length > 100) {
+    return res.status(400).json({ error: 'Tên sản phẩm phải từ 3 đến 100 ký tự.' });
+  }
+  if (!Number.isFinite(numericPrice) || numericPrice < 0 || numericPrice > 1_000_000_000_000) {
+    return res.status(400).json({ error: 'Giá bán không hợp lệ.' });
+  }
+  if (cleanDescription.length > 1500) {
+    return res.status(400).json({ error: 'Mô tả tối đa 1.500 ký tự.' });
+  }
+  let cleanImageUrl = '';
+  if (String(imageUrl || '').trim()) {
+    try {
+      const parsed = new URL(String(imageUrl).trim());
+      if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('protocol');
+      cleanImageUrl = parsed.toString();
+    } catch {
+      return res.status(400).json({ error: 'Link ảnh phải là địa chỉ HTTP hoặc HTTPS hợp lệ.' });
+    }
+  }
+
+  try {
+    const product = await createProduct({
+      category,
+      title: cleanTitle,
+      price: Math.round(numericPrice),
+      description: cleanDescription,
+      imageUrl: cleanImageUrl,
+      sellerId: String(seller.id).slice(0, 100),
+      sellerName: String(seller.name).trim().slice(0, 60)
+    });
+    io.emit('product:new', product);
+    res.status(201).json(product);
+  } catch (error) {
+    console.error('Lỗi đăng sản phẩm:', error);
+    res.status(500).json({ error: 'Không thể đăng sản phẩm. Vui lòng thử lại.' });
+  }
+});
+
 
 app.get('/api/conversations/:id/messages', async (req, res) => {
   const conversation = conversations.find((item) => item.id === req.params.id);
@@ -178,6 +240,7 @@ if (fs.existsSync(distPath)) {
 }
 
 await initializeStore();
+await initializeProducts();
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`Chat server đang chạy tại http://localhost:${PORT}`);
 });
