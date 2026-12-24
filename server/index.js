@@ -2,6 +2,8 @@ import express from 'express';
 import http from 'node:http';
 import path from 'node:path';
 import fs from 'node:fs';
+import crypto from 'node:crypto';
+import multer from 'multer';
 import { fileURLToPath } from 'node:url';
 import { Server } from 'socket.io';
 import { appendMessage, getMessages, initializeStore } from './store.js';
@@ -10,6 +12,9 @@ import { createProduct, getProducts, initializeProducts, PRODUCT_CATEGORIES } fr
 const PORT = Number(process.env.PORT || 3001);
 const app = express();
 const server = http.createServer(app);
+const uploadsDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../uploads');
+fs.mkdirSync(uploadsDir, { recursive: true });
+
 const io = new Server(server, {
   cors: { origin: process.env.CLIENT_ORIGIN || true },
   maxHttpBufferSize: 1e6
@@ -43,6 +48,53 @@ const conversations = [
 ];
 
 app.use(express.json({ limit: '100kb' }));
+app.use('/uploads', express.static(uploadsDir, { maxAge: '1d' }));
+
+const productUpload = multer({
+  storage: multer.diskStorage({
+    destination: (_req, _file, callback) => callback(null, uploadsDir),
+    filename: (_req, file, callback) => {
+      const extension = path.extname(file.originalname).toLowerCase().slice(0, 12);
+      callback(null, crypto.randomUUID() + extension);
+    }
+  }),
+  limits: { files: 30, fileSize: 150 * 1024 * 1024 },
+  fileFilter: (_req, file, callback) => {
+    if (file.mimetype.startsWith('image/') || file.mimetype.startsWith('video/')) callback(null, true);
+    else callback(new Error('Chỉ chấp nhận ảnh hoặc video.'));
+  }
+});
+
+app.post('/api/uploads', (req, res) => {
+  if (req.headers['x-user-role'] !== 'seller') {
+    return res.status(403).json({ error: 'Chỉ người bán mới được tải ảnh/video.' });
+  }
+
+  productUpload.array('files', 30)(req, res, (error) => {
+    if (error) {
+      return res.status(400).json({ error: error.message || 'Tải tệp lên thất bại.' });
+    }
+
+    const uploaded = req.files || [];
+    const tooLargeImage = uploaded.find((file) => file.mimetype.startsWith('image/') && file.size > 10 * 1024 * 1024);
+    const totalSize = uploaded.reduce((sum, file) => sum + file.size, 0);
+    if (tooLargeImage || totalSize > 250 * 1024 * 1024) {
+      uploaded.forEach((file) => { try { fs.unlinkSync(file.path); } catch {} });
+      return res.status(400).json({
+        error: tooLargeImage ? 'Mỗi ảnh không được vượt quá 10 MB.' : 'Tổng dung lượng tệp trong một tin đăng tối đa 250 MB.'
+      });
+    }
+
+    res.json({
+      files: uploaded.map((file) => ({
+        url: '/uploads/' + file.filename,
+        name: path.basename(file.originalname).slice(0, 120),
+        type: file.mimetype.startsWith('image/') ? 'image' : 'video',
+        size: file.size
+      }))
+    });
+  });
+});
 
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true, service: 'customer-seller-chat', realtime: true });
@@ -64,43 +116,80 @@ app.get('/api/products', async (req, res) => {
 });
 
 app.post('/api/products', async (req, res) => {
-  const { category, title, price, description, imageUrl, seller } = req.body || {};
+  const {
+    category, categoryPath, title, price, description,
+    shippingAddress, contact, condition, media, seller
+  } = req.body || {};
+
   if (!seller || seller.role !== 'seller' || !String(seller.name || '').trim() || !String(seller.id || '').trim()) {
     return res.status(403).json({ error: 'Chỉ tài khoản người bán mới được đăng sản phẩm.' });
   }
   if (!PRODUCT_CATEGORIES.includes(category)) {
     return res.status(400).json({ error: 'Danh mục không hợp lệ.' });
   }
+
   const cleanTitle = String(title || '').trim();
   const cleanDescription = String(description || '').trim();
+  const cleanShipping = String(shippingAddress || '').trim();
+  const cleanContact = String(contact || '').trim();
+  const cleanCondition = String(condition || '').trim();
   const numericPrice = Number(price);
-  if (cleanTitle.length < 3 || cleanTitle.length > 100) {
-    return res.status(400).json({ error: 'Tên sản phẩm phải từ 3 đến 100 ký tự.' });
+  const validConditions = ['Mới', 'Như mới', 'Tốt', 'Trung bình', 'Kém'];
+  const contactIsValid = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleanContact) ||
+    /^(0|\+84)\d{9}$/.test(cleanContact.replace(/[\s.\-]/g, ''));
+
+  if (cleanTitle.length < 10 || cleanTitle.length > 90) {
+    return res.status(400).json({ error: 'Tên sản phẩm phải từ 10 đến 90 ký tự.' });
   }
-  if (!Number.isFinite(numericPrice) || numericPrice < 0 || numericPrice > 1_000_000_000_000) {
-    return res.status(400).json({ error: 'Giá bán không hợp lệ.' });
+  if (!Number.isSafeInteger(numericPrice) || numericPrice <= 0 || numericPrice > 1_000_000_000_000) {
+    return res.status(400).json({ error: 'Giá bán phải là số nguyên lớn hơn 0.' });
   }
-  if (cleanDescription.length > 1500) {
-    return res.status(400).json({ error: 'Mô tả tối đa 1.500 ký tự.' });
+  if (cleanDescription.length < 20 || cleanDescription.length > 3000) {
+    return res.status(400).json({ error: 'Mô tả sản phẩm cần từ 20 đến 3.000 ký tự.' });
   }
-  let cleanImageUrl = '';
-  if (String(imageUrl || '').trim()) {
-    try {
-      const parsed = new URL(String(imageUrl).trim());
-      if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('protocol');
-      cleanImageUrl = parsed.toString();
-    } catch {
-      return res.status(400).json({ error: 'Link ảnh phải là địa chỉ HTTP hoặc HTTPS hợp lệ.' });
+  if (!cleanShipping || cleanShipping.length > 180) {
+    return res.status(400).json({ error: 'Vui lòng nhập địa chỉ hoặc hình thức giao hàng.' });
+  }
+  if (!contactIsValid) {
+    return res.status(400).json({ error: 'Thông tin liên hệ phải là số điện thoại hoặc email hợp lệ.' });
+  }
+  if (!validConditions.includes(cleanCondition)) {
+    return res.status(400).json({ error: 'Vui lòng chọn tình trạng sản phẩm.' });
+  }
+
+  const incomingMedia = Array.isArray(media) ? media : [];
+  if (incomingMedia.length < 1 || incomingMedia.length > 30) {
+    return res.status(400).json({ error: 'Tin đăng cần từ 1 đến 30 tệp ảnh/video.' });
+  }
+  const cleanMedia = [];
+  for (const item of incomingMedia) {
+    const url = String(item?.url || '');
+    const type = String(item?.type || '');
+    if (!url.startsWith('/uploads/') || url.includes('..') || !['image', 'video'].includes(type)) {
+      return res.status(400).json({ error: 'Tệp đính kèm không hợp lệ. Vui lòng tải lại ảnh/video.' });
     }
+    cleanMedia.push({
+      url,
+      type,
+      name: String(item.name || '').slice(0, 120),
+      size: Math.max(0, Number(item.size) || 0)
+    });
+  }
+  if (!cleanMedia.some((item) => item.type === 'image')) {
+    return res.status(400).json({ error: 'Vui lòng tải lên ít nhất một ảnh sản phẩm.' });
   }
 
   try {
     const product = await createProduct({
       category,
+      categoryPath: String(categoryPath || '').slice(0, 200),
       title: cleanTitle,
       price: Math.round(numericPrice),
       description: cleanDescription,
-      imageUrl: cleanImageUrl,
+      condition: cleanCondition,
+      shippingAddress: cleanShipping,
+      contact: cleanContact,
+      media: cleanMedia,
       sellerId: String(seller.id).slice(0, 100),
       sellerName: String(seller.name).trim().slice(0, 60)
     });
@@ -111,7 +200,6 @@ app.post('/api/products', async (req, res) => {
     res.status(500).json({ error: 'Không thể đăng sản phẩm. Vui lòng thử lại.' });
   }
 });
-
 
 app.get('/api/conversations/:id/messages', async (req, res) => {
   const conversation = conversations.find((item) => item.id === req.params.id);
