@@ -116,7 +116,7 @@ export default function App() {
   const [mobileChatOpen, setMobileChatOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [showInfo, setShowInfo] = useState(false);
-  const socketRef = useRef(null);
+  const socketRef = useRef(null);\n  const selectedIdRef = useRef(selectedId);\n  selectedIdRef.current = selectedId;
   const scrollRef = useRef(null);
   const typingTimer = useRef(null);
   const selectedConversation = conversations.find((item) => item.id === selectedId);
@@ -171,7 +171,7 @@ export default function App() {
       setNotice('Không thể kết nối máy chủ chat. Đang thử kết nối lại…');
     });
     socket.on('message:new', (message) => {
-      if (message.conversationId === selectedId) {
+      if (message.conversationId === selectedIdRef.current) {
         setMessages((previous) => mergeMessages(previous, [message]));
       }
     });
