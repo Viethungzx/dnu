@@ -177,7 +177,7 @@ function SellerListingPage({ currentUser, onCreate, onBack }) {
   const goNext = () => {
     if (validateStepOne()) {
       setStep(2);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      document.querySelector('.seller-listing-page')?.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
 
@@ -209,7 +209,7 @@ function SellerListingPage({ currentUser, onCreate, onBack }) {
     setBusy(false);
     if (result?.ok) {
       setSuccess(true);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      document.querySelector('.seller-listing-page')?.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
       setSubmitError(result?.error || 'Không thể đăng tin. Vui lòng thử lại.');
     }
@@ -233,7 +233,7 @@ function SellerListingPage({ currentUser, onCreate, onBack }) {
     setTried({ 1: false, 2: false });
     setSuccess(false);
     setSubmitError('');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    document.querySelector('.seller-listing-page')?.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   return (
