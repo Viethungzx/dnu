@@ -48,20 +48,30 @@ const conversations = [
 ];
 
 app.use(express.json({ limit: '100kb' }));
-app.use('/uploads', express.static(uploadsDir, { maxAge: '1d' }));
+app.use('/uploads', express.static(uploadsDir, {
+  maxAge: '1d',
+  setHeaders: (response) => response.setHeader('X-Content-Type-Options', 'nosniff')
+}));
+
+const uploadExtensions = {
+  'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp',
+  'image/gif': '.gif', 'image/avif': '.avif', 'image/heic': '.heic', 'image/heif': '.heif',
+  'video/mp4': '.mp4', 'video/webm': '.webm', 'video/quicktime': '.mov',
+  'video/x-m4v': '.m4v', 'video/3gpp': '.3gp'
+};
 
 const productUpload = multer({
   storage: multer.diskStorage({
     destination: (_req, _file, callback) => callback(null, uploadsDir),
     filename: (_req, file, callback) => {
-      const extension = path.extname(file.originalname).toLowerCase().slice(0, 12);
+      const extension = uploadExtensions[file.mimetype] || '.bin';
       callback(null, crypto.randomUUID() + extension);
     }
   }),
   limits: { files: 30, fileSize: 150 * 1024 * 1024 },
   fileFilter: (_req, file, callback) => {
-    if (file.mimetype.startsWith('image/') || file.mimetype.startsWith('video/')) callback(null, true);
-    else callback(new Error('Chỉ chấp nhận ảnh hoặc video.'));
+    if (uploadExtensions[file.mimetype]) callback(null, true);
+    else callback(new Error('Định dạng tệp không được hỗ trợ. Hãy chọn JPG, PNG, WEBP, GIF, AVIF, HEIC, MP4, WEBM hoặc MOV.'));
   }
 });
 
