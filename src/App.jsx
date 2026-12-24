@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 
 const API = import.meta.env.VITE_API_URL || '';
-const FILTERS = ['Tất cả', 'Chưa đọc', 'Đã ghim'];
+const FILTERS = ['Tất cả', 'Đang trao đổi', 'Chờ xác nhận'];
 const QUICK_REPLIES = ['Shop còn hàng không ạ?', 'Cho mình xin thêm ảnh nhé', 'Khi nào đơn được giao?'];
 
 function formatTime(value) {
@@ -236,9 +236,9 @@ export default function App() {
       const matchesQuery = !query || [
         other?.name, conversation.orderCode, conversation.product
       ].some((value) => String(value || '').toLocaleLowerCase('vi').includes(query));
-      return matchesQuery;
+      const matchesFilter = filter === 'Tất cả' || conversation.status === filter;\n      return matchesQuery && matchesFilter;
     });
-  }, [conversations, search, currentUser]);
+  }, [conversations, search, currentUser, filter]);
 
   const selectConversation = (id) => {
     setSelectedId(id);
@@ -415,7 +415,7 @@ export default function App() {
                 <Send size={18} />
               </button>
             </form>
-            <div className="composer-hint"><span>{connected ? 'Đã kết nối máy chủ' : 'Đang chờ kết nối máy chủ'}</span><span>Enter để gửi · Shift + Enter xuống dòng</span></div>
+            <div className="composer-hint"><span>{connected ? 'Đã kết nối máy chủ' : 'Đang chờ kết nối máy chủ'}</span><span>Enter để gửi tin nhắn</span></div>
           </footer>
         </> : <EmptyConversation />}
       </main>
