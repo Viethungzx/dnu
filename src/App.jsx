@@ -187,7 +187,7 @@ export default function App() {
       socket.disconnect();
       socketRef.current = null;
     };
-  }, [currentUser, selectedId]);
+  }, [currentUser]);
 
   useEffect(() => {
     if (!currentUser || !selectedId || !connected || !socketRef.current) return;
