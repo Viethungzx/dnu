@@ -1,54 +1,68 @@
-# DNU Chat · Khách hàng và Người bán
+# DNU Marketplace + Real-time Chat
 
-Ứng dụng chat hai chiều có máy chủ thật, dùng React + Vite + Express + Socket.IO. Tin nhắn được lưu xuống `server/data/messages.json` trên máy chủ.
+Ứng dụng React + Vite + Express + Socket.IO có hai khu vực: chat khách hàng/người bán và gian hàng sản phẩm.
 
 ## Chạy trên Windows
 
-1. Cài Node.js LTS (bao gồm npm).
-2. Tải repository này về máy hoặc clone:
+1. Cài Node.js LTS.
+2. Clone repository:
 
 ```powershell
 git clone https://github.com/Viethungzx/dnu.git
 cd dnu
 ```
 
-3. Mở Terminal trong thư mục dự án và chạy:
+3. Cài đặt và chạy:
 
 ```powershell
 npm install
 npm run dev
 ```
 
-4. Mở địa chỉ `http://localhost:5173`.
+4. Mở `http://localhost:5173`.
 
-Hoặc nhấp đúp `run-demo.bat` để cài dependency và chạy ứng dụng.
+Hoặc chạy file `run-demo.bat`.
 
-## Thử chat hai phía
+## Danh mục bán hàng
 
-- Cửa sổ 1: chọn vai trò **Khách hàng**, nhập tên và vào hộp thư.
-- Cửa sổ 2: mở cửa sổ ẩn danh hoặc trình duyệt khác, truy cập cùng URL, chọn **Người bán**.
-- Hai phía chọn cùng một đơn hàng/hội thoại.
-- Gửi tin nhắn. Tin nhắn mới sẽ xuất hiện trực tiếp ở cửa sổ còn lại.
-- Tải lại trang: lịch sử vẫn còn vì máy chủ lưu tin nhắn trong file JSON.
+Giao diện cửa hàng có ba danh mục:
+- **Xe** (`vehicles`)
+- **Sách** (`books`)
+- **Đồ điện tử** (`electronics`)
 
-Mỗi tab dùng session riêng để có thể thử hai vai trò trên cùng máy tính. Với hai thiết bị khác nhau, chạy máy chủ trên máy có địa chỉ IP mà hai thiết bị truy cập được, mở cổng phù hợp và cấu hình mạng/firewall.
+Người đăng nhập vai trò **Người bán** có nút **Đăng sản phẩm**. Form nhận danh mục, tên sản phẩm, giá, mô tả và link ảnh (tùy chọn). Khách hàng có thể xem danh sách, lọc danh mục và tìm theo tên sản phẩm/người bán.
 
-## Chạy production
+**Không có sản phẩm demo được seed.** Khi khởi động lần đầu, máy chủ tạo `server/data/products.json` với nội dung `[]`. Nếu chưa ai đăng xe, danh mục Xe sẽ hiển thị trạng thái trống. Khi người bán đăng sản phẩm thật, sản phẩm được lưu vào JSON và phát sự kiện Socket.IO `product:new` tới các trình duyệt đang mở.
+
+## Thử đăng và xem sản phẩm
+
+1. Cửa sổ Chrome: đăng nhập vai trò **Người bán**.
+2. Nhấn biểu tượng **Cửa hàng** ở thanh bên.
+3. Chọn **Đăng sản phẩm**, nhập thông tin và lưu.
+4. Cửa sổ ẩn danh/Edge: đăng nhập vai trò **Khách hàng** rồi mở **Cửa hàng**.
+5. Sản phẩm vừa đăng sẽ được hiển thị trong danh mục tương ứng. Tải lại trang vẫn còn dữ liệu vì máy chủ đã lưu tin đăng.
+
+## Chat hai chiều
+
+- Hai trình duyệt đăng nhập hai vai trò khác nhau.
+- Chọn cùng một hội thoại.
+- Tin nhắn được đồng bộ bằng Socket.IO và lưu tại `server/data/messages.json`.
+
+## API
+
+- `GET /api/health`
+- `GET /api/conversations`
+- `GET /api/conversations/:id/messages`
+- `GET /api/products` (hỗ trợ query `?category=vehicles|books|electronics`)
+- `POST /api/products` (chỉ chấp nhận payload có vai trò seller trong bản demo)
+
+## Production
 
 ```powershell
 npm run build
 npm start
 ```
 
-Ứng dụng được phục vụ qua Express tại cổng 3001. Khi triển khai hosting cần cấu hình HTTPS, domain và reverse proxy WebSocket.
+## Lưu ý bảo mật
 
-## API và sự kiện thời gian thực
-
-- `GET /api/health`: kiểm tra máy chủ.
-- `GET /api/conversations`: danh sách hội thoại mẫu.
-- `GET /api/conversations/:id/messages`: lịch sử tin nhắn.
-- Socket.IO: `conversation:join`, `message:send`, `message:new`, `typing:update`, `presence:update`.
-
-## Giới hạn và yêu cầu trước khi vận hành kinh doanh
-
-Đây là bản demo có chat realtime và lưu lịch sử, chưa phải hệ thống thương mại hoàn chỉnh. Tên hiển thị và vai trò do người dùng tự chọn, chưa có xác thực tài khoản; máy chủ hiện chưa phân quyền theo chủ đơn hàng. Trước khi mở cho khách hàng thật cần bổ sung đăng nhập bảo mật, phân quyền theo đơn hàng, HTTPS, giới hạn tốc độ, chống spam, cơ sở dữ liệu bền vững (PostgreSQL/MySQL), sao lưu và nhật ký kiểm toán. Tệp đính kèm, gọi thoại, thanh toán và thông báo push chưa được triển khai.
+Đây là bản demo chức năng. Vai trò người dùng hiện do client gửi lên, chưa có hệ thống xác thực/ủy quyền thực sự. Không mở công khai cho khách hàng thật trước khi bổ sung đăng nhập bảo mật, phân quyền người bán theo tài khoản, quyền sở hữu sản phẩm, kiểm duyệt nội dung, giới hạn tần suất đăng, HTTPS, cơ sở dữ liệu bền vững (PostgreSQL/MySQL), sao lưu và nhật ký kiểm toán. Link ảnh hiện là URL ngoài; chưa hỗ trợ tải tệp lên.
