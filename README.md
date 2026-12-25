@@ -1,4 +1,4 @@
-# DNU Marketplace + Real-time Chat
+# VIETHUNG Student Market · Marketplace + Real-time Chat
 
 Ứng dụng React + Vite + Express + Socket.IO có hai khu vực: chat khách hàng/người bán và gian hàng sản phẩm.
 
@@ -26,9 +26,12 @@ Hoặc chạy file `run-demo.bat`.
 ## Danh mục bán hàng
 
 Giao diện cửa hàng có ba danh mục:
-- **Xe** (`vehicles`)
-- **Sách** (`books`)
+- **Sách & giáo trình** (`books`)
+- **Đồ dùng học tập** (`study`)
 - **Đồ điện tử** (`electronics`)
+- **Đồ ký túc xá** (`dorm`)
+- **Đồ cá nhân** (`personal`)
+- **Phương tiện cá nhân** (`vehicles`)
 
 Người đăng nhập vai trò **Người bán** có nút **Đăng sản phẩm**. Trang đăng bán được thiết kế lại theo phong cách Apple glass: nền sáng nhiều lớp, thẻ kính mờ, chuyển động nhẹ, bố cục thích ứng điện thoại và xem trước tin đăng trực tiếp. Form có hai bước, gồm ảnh/video kéo-thả, tên sản phẩm, danh mục phân cấp, tình trạng, mô tả, giá, địa chỉ/hình thức giao hàng và liên hệ. Hỗ trợ tối đa 30 tệp, mỗi ảnh tối đa 10 MB, mỗi video tối đa 150 MB và tổng dung lượng một lần tải tối đa 250 MB. Ảnh/video được tải lên máy chủ qua `POST /api/uploads`; thông tin tin đăng được lưu cùng danh sách media trong `server/data/products.json`.
 

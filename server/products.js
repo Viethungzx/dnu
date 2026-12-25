@@ -7,7 +7,7 @@ const dataDir = path.join(here, 'data');
 const dataFile = path.join(dataDir, 'products.json');
 let writeQueue = Promise.resolve();
 
-export const PRODUCT_CATEGORIES = ['vehicles', 'books', 'electronics'];
+export const PRODUCT_CATEGORIES = ['vehicles', 'books', 'electronics', 'study', 'dorm', 'personal'];
 
 export async function initializeProducts() {
   await fs.mkdir(dataDir, { recursive: true });

@@ -6,46 +6,53 @@ import {
 } from 'lucide-react';
 
 const CATEGORIES = {
-  vehicles: {
-    label: 'Xe',
+  books: {
+    label: 'Sách & giáo trình',
     groups: {
-      'Xe máy': ['Xe số', 'Xe tay ga', 'Xe côn tay', 'Xe điện', 'Phụ tùng xe máy'],
-      'Ô tô': ['Sedan', 'SUV / Crossover', 'Hatchback', 'Bán tải', 'MPV', 'Phụ tùng ô tô'],
-      'Xe đạp': ['Xe đạp thể thao', 'Xe đạp thường', 'Xe đạp điện'],
-      'Phương tiện khác': ['Xe scooter', 'Phụ kiện phương tiện']
+      'Giáo trình đại học': ['Giáo trình kế toán', 'Giáo trình kinh tế', 'Giáo trình luật', 'Giáo trình công nghệ thông tin', 'Giáo trình ngoại ngữ', 'Giáo trình chuyên ngành khác'],
+      'Sách tham khảo': ['Sách kỹ năng học tập', 'Sách ngoại ngữ', 'Sách kinh doanh', 'Sách kỹ năng mềm'],
+      'Sách văn học & giải trí': ['Tiểu thuyết', 'Truyện tranh', 'Truyện ngắn', 'Sách thiếu nhi'],
+      'Sách giáo khoa': ['Sách giáo khoa', 'Sách bài tập', 'Sách ôn thi']
     }
   },
-  books: {
-    label: 'Sách',
+  study: {
+    label: 'Đồ dùng học tập',
     groups: {
-      'Sách văn học': ['Tiểu thuyết', 'Truyện ngắn', 'Tản văn', 'Truyện ngôn tình', 'Truyện trinh thám', 'Truyện kinh dị', 'Truyện cười', 'Thơ ca'],
-      'Truyện tranh': ['Manga', 'Manhwa', 'Comic', 'Sách minh họa'],
-      'Sách kinh tế': ['Kinh doanh', 'Tài chính', 'Marketing', 'Khởi nghiệp'],
-      'Sách kỹ năng sống': ['Giao tiếp', 'Phát triển bản thân', 'Kỹ năng học tập'],
-      'Sách tâm lý - giới tính': [],
-      'Sách thiếu nhi': [],
-      'Sách làm cha mẹ': [],
-      'Sách giáo khoa - giáo trình': [],
-      'Sách lịch sử': [],
-      'Sách chính trị': [],
-      'Sách pháp luật': [],
-      'Sách tôn giáo - tâm linh': [],
-      'Sách công nghệ thông tin': [],
-      'Sách y học': [],
-      'Sách kiến thức tổng hợp': [],
-      'Sách ngoại văn': [],
-      'Báo & Tạp chí': []
+      'Dụng cụ học tập': ['Bút, thước, compa', 'Vở và sổ tay', 'Balo và túi đựng sách', 'Hộp bút', 'Dụng cụ mỹ thuật'],
+      'Máy tính & thiết bị': ['Máy tính Casio', 'Máy tính cầm tay', 'Máy đọc sách', 'Máy ghi âm'],
+      'Tài liệu học tập': ['Flashcard', 'Tài liệu ôn thi', 'Giấy và đồ thủ công']
     }
   },
   electronics: {
     label: 'Đồ điện tử',
     groups: {
-      'Điện thoại & Máy tính bảng': ['Điện thoại', 'Máy tính bảng', 'Máy đọc sách', 'Phụ kiện & Linh kiện điện thoại'],
       'Máy tính & Laptop': ['Laptop', 'Máy tính để bàn', 'Màn hình máy tính', 'Linh kiện & Phụ kiện máy tính'],
-      'Máy ảnh, Máy quay & Camera': ['Máy ảnh', 'Ống kính máy ảnh', 'Máy quay & Flycam', 'Camera an ninh', 'Phụ kiện máy ảnh'],
-      'Thiết bị âm thanh': ['Tai nghe', 'Loa', 'Microphone, Thu âm & Karaoke'],
-      'Thiết bị đeo thông minh': ['Đồng hồ thông minh', 'Vòng đeo tay thông minh'],
-      'Thiết bị mạng & Văn phòng': ['Thiết bị mạng & Wifi', 'Máy in & Máy scan', 'Máy chiếu']
+      'Điện thoại & Máy tính bảng': ['Điện thoại', 'Máy tính bảng', 'Máy đọc sách', 'Phụ kiện điện thoại'],
+      'Thiết bị âm thanh': ['Tai nghe', 'Loa', 'Microphone'],
+      'Phụ kiện điện tử': ['Chuột', 'Bàn phím', 'Sạc và cáp', 'USB và ổ cứng']
+    }
+  },
+  dorm: {
+    label: 'Đồ ký túc xá',
+    groups: {
+      'Đồ phòng ở': ['Đèn bàn', 'Quạt', 'Giá sách', 'Kệ để đồ', 'Chăn ga gối'],
+      'Đồ gia dụng nhỏ': ['Ấm siêu tốc', 'Nồi cơm điện mini', 'Bình nước', 'Hộp đựng đồ'],
+      'Đồ vệ sinh & tiện ích': ['Chổi và cây lau nhà', 'Móc treo', 'Giỏ đựng đồ']
+    }
+  },
+  personal: {
+    label: 'Đồ cá nhân',
+    groups: {
+      'Balo & túi': ['Balo đi học', 'Túi đeo chéo', 'Ví'],
+      'Thời trang': ['Áo khoác', 'Giày dép', 'Đồng hồ', 'Phụ kiện thời trang'],
+      'Đồ dùng cá nhân': ['Bình giữ nhiệt', 'Ô dù', 'Vật dụng cá nhân khác']
+    }
+  },
+  vehicles: {
+    label: 'Phương tiện',
+    groups: {
+      'Xe đạp': ['Xe đạp thể thao', 'Xe đạp thường', 'Xe đạp điện'],
+      'Phương tiện cá nhân': ['Xe scooter', 'Phụ kiện xe đạp']
     }
   }
 };
